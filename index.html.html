@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Uso Responsable del Agua</title>
+
+    <!-- ESTILOS DE LEAFLET (OBLIGATORIO PARA QUE EL MAPA FUNCIONE) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #eaf7ff;
+        }
+
+        h1 {
+            text-align: center;
+            color: #0077b6;
+        }
+
+        #mapa {
+            height: 350px;
+            width: 100%;
+            margin-top: 20px;
+            border-radius: 10px;
+            border: 2px solid #0077b6;
+        }
+
+        form {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+            border: 1px solid #ccc;
+        }
+
+        form h2 {
+            color: #0077b6;
+        }
+
+        input, textarea, select, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 6px;
+        }
+
+        button {
+            background: #0077b6;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        #coords {
+            margin: 15px 0;
+            padding: 10px;
+            background: #d6efff;
+            border-left: 5px solid #0077b6;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Reporte de Uso Responsable del Agua</h1>
+
+<!-- MAPA -->
+<div id="mapa"></div>
+
+<!-- COORDENADAS SELECCIONADAS -->
+<div id="coords"></div>
+
+<!-- FORMULARIO -->
+<form id="reporteForm">
+    <h2>Registrar reporte</h2>
+
+    <label>Nombre del reportante:</label>
+    <input type="text" id="nombre" required>
+
+    <label>Tipo de Reporte:</label>
+    <select id="tipo" required>
+        <option value="Fuga de agua">Fuga de agua</option>
+        <option value="Contaminación">Contaminación</option>
+        <option value="Punto de captación de agua de lluvia">Punto de captación de agua de lluvia</option>
+    </select>
+
+    <label>Ubicación del reporte (texto):</label>
+    <input type="text" id="ubicacion" placeholder="Ej. Calle 5, Col. Centro" required>
+
+    <label>Descripción del reporte:</label>
+    <textarea id="descripcion" rows="3" required></textarea>
+
+    <button type="button" onclick="guardarArchivo()">Guardar en archivo</button>
+</form>
+
+<!-- SCRIPTS DE LEAFLET -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+    // Inicializar mapa
+    let mapa = L.map("mapa").setView([19.4352, -99.1332], 14);
+
+    // Cargar el mapa (tiles)
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "© OpenStreetMap"
+    }).addTo(mapa);
+
+    let marcador = null;
+    let coordsDiv = document.getElementById("coords");
+
+    // Evento clic en el mapa
+    mapa.on("click", function (e) {
+        let lat = e.latlng.lat.toFixed(6);
+        let lng = e.latlng.lng.toFixed(6);
+
+        // Mostrar coordenadas
+        coordsDiv.style.display = "block";
+        coordsDiv.innerHTML = `<strong>Ubicación seleccionada:</strong>  
+                               <br>Latitud: ${lat}
+                               <br>Longitud: ${lng}`;
+
+        // Guardar coordenadas globalmente
+        window.latitud = lat;
+        window.longitud = lng;
+
+        // Crear o mover marcador
+        if (marcador) {
+            marcador.setLatLng(e.latlng);
+        } else {
+            marcador = L.marker(e.latlng).addTo(mapa);
+        }
+    });
+
+    // Función para guardar archivo JSON
+    function guardarArchivo() {
+        let datos = {
+            nombre: document.getElementById("nombre").value,
+            tipo: document.getElementById("tipo").value,
+            ubicacion_texto: document.getElementById("ubicacion").value,
+            descripcion: document.getElementById("descripcion").value,
+            latitud: window.latitud || "No seleccionada",
+            longitud: window.longitud || "No seleccionada",
+            fecha: new Date().toLocaleString()
+        };
+
+        let blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });
+        let url = URL.createObjectURL(blob);
+
+        let a = document.createElement("a");
+        a.href = url;
+        a.download = "reporte_agua.json";
+        a.click();
+    }
+</script>
+
+</body>
+</html>
+
